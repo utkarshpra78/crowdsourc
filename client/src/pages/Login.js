@@ -19,7 +19,6 @@ const Login = () => {
     const result = await login(email, password);
     
     if (result.success) {
-      // Check if user is admin and redirect accordingly
       try {
         const userResponse = await axios.get('/api/auth/me');
         const userRole = userResponse.data.user.role;

@@ -35,7 +35,6 @@ const AdminDashboard = () => {
       navigate('/admin-login');
       return;
     }
-    // Check if user is admin
     if (!isAdmin) {
       navigate('/');
       return;
@@ -362,7 +361,7 @@ const AdminDashboard = () => {
                     {review.photos.map((photo, idx) => (
                       <img
                         key={idx}
-                        src={photo.startsWith('http') ? photo : `http://localhost:5000${photo}`}
+                        src={photo.startsWith('http') ? photo : `/api/images/${photo}`}
                         alt={`Review photo ${idx + 1}`}
                         className="review-photo"
                         onError={(e) => {

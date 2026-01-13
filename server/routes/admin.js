@@ -7,12 +7,10 @@ const { auth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Get pending reviews (admin sees all, business owner sees only their businesses)
 router.get('/reviews/pending', auth, async (req, res) => {
   try {
     let filter = { status: 'pending' };
 
-    // If not global admin, only show reviews for user's businesses
     if (req.user.role !== 'admin') {
       const userBusinesses = await Business.find({ createdBy: req.user._id }).select('_id');
       const businessIds = userBusinesses.map(b => b._id);
@@ -31,7 +29,6 @@ router.get('/reviews/pending', auth, async (req, res) => {
   }
 });
 
-// Get pending reviews for a specific business (business owner only)
 router.get('/businesses/:businessId/reviews/pending', auth, async (req, res) => {
   try {
     const business = await Business.findById(req.params.businessId);
@@ -39,7 +36,6 @@ router.get('/businesses/:businessId/reviews/pending', auth, async (req, res) => 
       return res.status(404).json({ message: 'Business not found' });
     }
 
-    // Check if user is business owner or admin
     if (req.user.role !== 'admin' && business.createdBy.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Access denied. You must be the business owner.' });
     }
@@ -58,7 +54,6 @@ router.get('/businesses/:businessId/reviews/pending', auth, async (req, res) => 
   }
 });
 
-// Approve review (admin or business owner)
 router.put('/reviews/:id/approve', businessAdminOrAdmin, async (req, res) => {
   try {
     const review = await Review.findById(req.params.id);
@@ -66,7 +61,6 @@ router.put('/reviews/:id/approve', businessAdminOrAdmin, async (req, res) => {
       return res.status(404).json({ message: 'Review not found' });
     }
 
-    // Verify business ownership if not global admin
     if (req.user.role !== 'admin') {
       const business = await Business.findById(review.business);
       if (!business || business.createdBy.toString() !== req.user._id.toString()) {
@@ -79,7 +73,6 @@ router.put('/reviews/:id/approve', businessAdminOrAdmin, async (req, res) => {
     review.updatedAt = new Date();
     await review.save();
 
-    // Update business ratings
     await updateBusinessRatings(review.business);
 
     await review.populate('user', 'username');
@@ -92,7 +85,6 @@ router.put('/reviews/:id/approve', businessAdminOrAdmin, async (req, res) => {
   }
 });
 
-// Reject review (admin or business owner)
 router.put('/reviews/:id/reject', businessAdminOrAdmin, async (req, res) => {
   try {
     const review = await Review.findById(req.params.id);
@@ -100,7 +92,6 @@ router.put('/reviews/:id/reject', businessAdminOrAdmin, async (req, res) => {
       return res.status(404).json({ message: 'Review not found' });
     }
 
-    // Verify business ownership if not global admin
     if (req.user.role !== 'admin') {
       const business = await Business.findById(review.business);
       if (!business || business.createdBy.toString() !== req.user._id.toString()) {
@@ -116,7 +107,6 @@ router.put('/reviews/:id/reject', businessAdminOrAdmin, async (req, res) => {
     review.updatedAt = new Date();
     await review.save();
 
-    // If the review was previously approved, recalculate business ratings
     if (wasApproved) {
       await updateBusinessRatings(businessId);
     }
@@ -131,7 +121,6 @@ router.put('/reviews/:id/reject', businessAdminOrAdmin, async (req, res) => {
   }
 });
 
-// Get all businesses for management
 router.get('/businesses', adminAuth, async (req, res) => {
   try {
     const businesses = await Business.find()
@@ -145,7 +134,6 @@ router.get('/businesses', adminAuth, async (req, res) => {
   }
 });
 
-// Delete business
 router.delete('/businesses/:id', adminAuth, async (req, res) => {
   try {
     const business = await Business.findById(req.params.id);
@@ -153,7 +141,6 @@ router.delete('/businesses/:id', adminAuth, async (req, res) => {
       return res.status(404).json({ message: 'Business not found' });
     }
 
-    // Delete all reviews for this business
     await Review.deleteMany({ business: req.params.id });
 
     await Business.findByIdAndDelete(req.params.id);
@@ -165,13 +152,11 @@ router.delete('/businesses/:id', adminAuth, async (req, res) => {
   }
 });
 
-// Get dashboard stats (admin sees all, business owner sees only their businesses)
 router.get('/dashboard', auth, async (req, res) => {
   try {
     let businessFilter = {};
     let reviewFilter = {};
 
-    // If not global admin, filter by user's businesses
     if (req.user.role !== 'admin') {
       const userBusinesses = await Business.find({ createdBy: req.user._id }).select('_id');
       const businessIds = userBusinesses.map(b => b._id);
@@ -214,7 +199,6 @@ router.get('/dashboard', auth, async (req, res) => {
   }
 });
 
-// Get user's businesses (for business admin)
 router.get('/my-businesses', auth, async (req, res) => {
   try {
     const businesses = await Business.find({ createdBy: req.user._id })
@@ -228,7 +212,6 @@ router.get('/my-businesses', auth, async (req, res) => {
   }
 });
 
-// Helper function to update business ratings
 async function updateBusinessRatings(businessId) {
   const reviews = await Review.find({ business: businessId, status: 'approved' });
   

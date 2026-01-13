@@ -6,7 +6,6 @@ const { auth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Get all businesses with filters
 router.get('/', [
   query('category').optional().isIn(['restaurant', 'shop', 'service', 'hotel', 'entertainment', 'other']),
   query('city').optional().trim(),
@@ -36,7 +35,6 @@ router.get('/', [
   }
 });
 
-// Optional auth middleware - doesn't fail if no token
 const optionalAuth = async (req, res, next) => {
   try {
     const token = req.header('Authorization')?.replace('Bearer ', '');
@@ -50,12 +48,10 @@ const optionalAuth = async (req, res, next) => {
       }
     }
   } catch (error) {
-    // Ignore auth errors for optional auth
   }
   next();
 };
 
-// Get single business with reviews
 router.get('/:id', optionalAuth, async (req, res) => {
   try {
     const business = await Business.findById(req.params.id).populate('createdBy', 'username');
@@ -63,7 +59,6 @@ router.get('/:id', optionalAuth, async (req, res) => {
       return res.status(404).json({ message: 'Business not found' });
     }
 
-    // Get approved reviews
     const approvedReviews = await Review.find({ 
       business: req.params.id, 
       status: 'approved' 
@@ -71,7 +66,6 @@ router.get('/:id', optionalAuth, async (req, res) => {
       .populate('user', 'username')
       .sort({ createdAt: -1 });
 
-    // If user is authenticated, also get their pending review for this business
     let userPendingReview = null;
     if (req.user) {
       userPendingReview = await Review.findOne({
@@ -83,7 +77,6 @@ router.get('/:id', optionalAuth, async (req, res) => {
         .sort({ createdAt: -1 });
     }
 
-    // Combine approved reviews with user's pending review (if exists)
     const reviews = userPendingReview 
       ? [userPendingReview, ...approvedReviews]
       : approvedReviews;
@@ -95,7 +88,6 @@ router.get('/:id', optionalAuth, async (req, res) => {
   }
 });
 
-// Create business (authenticated users)
 router.post('/', auth, [
   body('name').trim().notEmpty().withMessage('Business name is required'),
   body('category').isIn(['restaurant', 'shop', 'service', 'hotel', 'entertainment', 'other']).withMessage('Invalid category'),
@@ -123,7 +115,6 @@ router.post('/', auth, [
   }
 });
 
-// Update business
 router.put('/:id', auth, async (req, res) => {
   try {
     const business = await Business.findById(req.params.id);
@@ -131,7 +122,6 @@ router.put('/:id', auth, async (req, res) => {
       return res.status(404).json({ message: 'Business not found' });
     }
 
-    // Only creator or admin can update
     if (business.createdBy.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Not authorized' });
     }

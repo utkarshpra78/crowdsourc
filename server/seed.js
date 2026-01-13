@@ -297,18 +297,14 @@ const dummyBusinesses = [
 
 async function seedDatabase() {
   try {
-    // Connect to MongoDB
     await mongoose.connect(MONGODB_URI);
     console.log('Connected to MongoDB');
 
-    // Clear existing businesses (optional - comment out if you want to keep existing data)
     await Business.deleteMany({});
     console.log('Cleared existing businesses');
 
-    // Get or create a default user for createdBy field
     let defaultUser = await User.findOne();
     if (!defaultUser) {
-      // Create a default user if none exists
       defaultUser = new User({
         username: 'admin',
         email: 'admin@example.com',
@@ -319,7 +315,6 @@ async function seedDatabase() {
       console.log('Created default admin user (admin@example.com / admin123)');
     }
 
-    // Insert dummy businesses
     const businessesWithUser = dummyBusinesses.map(business => ({
       ...business,
       createdBy: defaultUser._id
@@ -328,7 +323,6 @@ async function seedDatabase() {
     const insertedBusinesses = await Business.insertMany(businessesWithUser);
     console.log(`Successfully seeded ${insertedBusinesses.length} businesses`);
 
-    // Display summary
     console.log('\n=== Seeded Businesses ===');
     insertedBusinesses.forEach((business, index) => {
       console.log(`${index + 1}. ${business.name} (${business.category}) - ${business.address.city}`);

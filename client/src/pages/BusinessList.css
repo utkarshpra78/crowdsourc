@@ -2,15 +2,3 @@
   text-decoration: none;
   color: inherit;
 }
-
-.business-card .location {
-  color: #666;
-  font-size: 14px;
-  margin: 5px 0;
-}
-
-.business-card .reviews-count {
-  color: #666;
-  font-size: 14px;
-  margin-top: 10px;
-}

@@ -42,7 +42,7 @@ const reviewSchema = new mongoose.Schema({
     }
   },
   photos: [{
-    type: String // URLs to uploaded photos
+    type: String
   }],
   status: {
     type: String,

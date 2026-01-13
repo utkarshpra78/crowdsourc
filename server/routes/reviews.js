@@ -1,35 +1,21 @@
 const express = require('express');
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const { body, validationResult } = require('express-validator');
 const Review = require('../models/Review');
 const Business = require('../models/Business');
 const { auth } = require('../middleware/auth');
+const { uploadImage } = require('../utils/gridfs');
 
 const router = express.Router();
 
-// Configure multer for file uploads
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = 'uploads/reviews';
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
-});
+const storage = multer.memoryStorage();
 
 const upload = multer({
   storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|gif/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const extname = allowedTypes.test(file.originalname.toLowerCase().split('.').pop());
     const mimetype = allowedTypes.test(file.mimetype);
     
     if (mimetype && extname) {
@@ -40,7 +26,6 @@ const upload = multer({
   }
 });
 
-// Get all reviews (approved only for non-admins)
 router.get('/', auth, async (req, res) => {
   try {
     const filter = req.user.role === 'admin' ? {} : { status: 'approved' };
@@ -56,7 +41,6 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
-// Get reviews for a business
 router.get('/business/:businessId', async (req, res) => {
   try {
     const reviews = await Review.find({ 
@@ -73,7 +57,6 @@ router.get('/business/:businessId', async (req, res) => {
   }
 });
 
-// Submit review
 router.post('/', auth, (req, res, next) => {
   upload.array('photos', 5)(req, res, (err) => {
     if (err) {
@@ -93,14 +76,12 @@ router.post('/', auth, (req, res, next) => {
   try {
     const { business, title, content } = req.body;
     
-    // Parse nested ratings from FormData (ratings[quality], ratings[service], ratings[value])
     const ratings = {
       quality: parseInt(req.body['ratings[quality]'] || req.body.ratings?.quality || 5),
       service: parseInt(req.body['ratings[service]'] || req.body.ratings?.service || 5),
       value: parseInt(req.body['ratings[value]'] || req.body.ratings?.value || 5)
     };
 
-    // Validation
     if (!business) {
       return res.status(400).json({ message: 'Business ID is required' });
     }
@@ -120,20 +101,27 @@ router.post('/', auth, (req, res, next) => {
       return res.status(400).json({ message: 'Value rating must be between 1 and 5' });
     }
 
-    // Check if business exists
     const businessDoc = await Business.findById(business);
     if (!businessDoc) {
       return res.status(404).json({ message: 'Business not found' });
     }
 
-    // Check if user already reviewed this business
     const existingReview = await Review.findOne({ business, user: req.user._id });
     if (existingReview) {
       return res.status(400).json({ message: 'You have already reviewed this business' });
     }
 
-    // Handle photo uploads
-    const photos = req.files ? req.files.map(file => `/uploads/reviews/${file.filename}`) : [];
+    const photoIds = [];
+    if (req.files && req.files.length > 0) {
+      for (const file of req.files) {
+        try {
+          const fileId = await uploadImage(file);
+          photoIds.push(fileId);
+        } catch (error) {
+          console.error('Error uploading image:', error);
+        }
+      }
+    }
 
     const review = new Review({
       business,
@@ -141,7 +129,7 @@ router.post('/', auth, (req, res, next) => {
       title,
       content,
       ratings,
-      photos,
+      photos: photoIds,
       status: 'pending'
     });
 
@@ -156,7 +144,6 @@ router.post('/', auth, (req, res, next) => {
   }
 });
 
-// Get user's reviews
 router.get('/my-reviews', auth, async (req, res) => {
   try {
     const reviews = await Review.find({ user: req.user._id })

@@ -30,26 +30,11 @@
 .navbar-link {
   color: white;
   text-decoration: none;
-  transition: opacity 0.3s;
-}
-
-.navbar-link:hover {
-  opacity: 0.8;
-}
-
-.navbar-user {
-  color: white;
-  font-size: 14px;
 }
 
 @media (max-width: 768px) {
   .navbar-container {
     flex-direction: column;
     gap: 15px;
-  }
-
-  .navbar-links {
-    flex-wrap: wrap;
-    justify-content: center;
   }
 }

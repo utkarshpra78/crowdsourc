@@ -95,7 +95,6 @@ const ReviewForm = () => {
         }
       });
 
-      // Navigate back with state to show success message
       navigate(`/businesses/${id}`, { 
         replace: true,
         state: { reviewSubmitted: true }

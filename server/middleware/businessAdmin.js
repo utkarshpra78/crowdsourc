@@ -3,7 +3,6 @@ const Business = require('../models/Business');
 const Review = require('../models/Review');
 const User = require('../models/User');
 
-// Middleware to check if user is business owner or admin
 const businessAdminOrAdmin = async (req, res, next) => {
   try {
     const token = req.header('Authorization')?.replace('Bearer ', '');
@@ -21,12 +20,10 @@ const businessAdminOrAdmin = async (req, res, next) => {
 
     req.user = user;
 
-    // If user is global admin, allow access
     if (user.role === 'admin') {
       return next();
     }
 
-    // Check if user owns the business (for review approval routes)
     const reviewId = req.params.id;
     if (reviewId) {
       const review = await Review.findById(reviewId);
@@ -41,7 +38,6 @@ const businessAdminOrAdmin = async (req, res, next) => {
       }
     }
 
-    // Check if user owns the business (for business-specific routes)
     const businessId = req.params.businessId || req.query.businessId;
     if (businessId) {
       const business = await Business.findById(businessId);

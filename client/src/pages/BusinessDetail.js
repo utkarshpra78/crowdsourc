@@ -16,14 +16,12 @@ const BusinessDetail = () => {
   useEffect(() => {
     fetchBusiness();
     
-    // Check if we're coming from review submission
     if (location.state?.reviewSubmitted) {
       setShowSuccessMessage(true);
       setTimeout(() => setShowSuccessMessage(false), 5000);
     }
   }, [id, location]);
 
-  // Refresh when navigating back to this page
   useEffect(() => {
     const handleFocus = () => {
       fetchBusiness();
@@ -40,7 +38,6 @@ const BusinessDetail = () => {
       setBusiness(response.data.business);
       setReviews(response.data.reviews);
       
-      // Check if current user is the business owner
       if (isAuthenticated && user && response.data.business.createdBy) {
         const ownerId = typeof response.data.business.createdBy === 'object' 
           ? response.data.business.createdBy._id || response.data.business.createdBy.id
@@ -57,7 +54,7 @@ const BusinessDetail = () => {
   const handleApproveReview = async (reviewId) => {
     try {
       await axios.put(`/api/admin/reviews/${reviewId}/approve`);
-      fetchBusiness(); // Refresh to show updated reviews
+      fetchBusiness();
     } catch (error) {
       console.error('Error approving review:', error);
       alert('Failed to approve review');
@@ -70,7 +67,7 @@ const BusinessDetail = () => {
     }
     try {
       await axios.put(`/api/admin/reviews/${reviewId}/reject`);
-      fetchBusiness(); // Refresh to show updated reviews
+      fetchBusiness();
     } catch (error) {
       console.error('Error rejecting review:', error);
       alert('Failed to reject review');
@@ -209,7 +206,7 @@ const BusinessDetail = () => {
                   {review.photos.map((photo, idx) => (
                     <img
                       key={idx}
-                      src={photo.startsWith('http') ? photo : `http://localhost:5000${photo}`}
+                      src={photo.startsWith('http') ? photo : `/api/images/${photo}`}
                       alt={`Review photo ${idx + 1}`}
                       className="review-photo"
                       onError={(e) => {
